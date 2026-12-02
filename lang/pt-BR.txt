@@ -283,6 +283,7 @@ Battery only = Somente bateria
 Use Battery only for {name}?\n\nIts battery history and statistics are deleted, and from now on nothing is recorded or worked out for it: only its level is shown. This cannot be undone. = Usar Somente bateria para {name}?\n\nO histórico de bateria e as estatísticas são excluídos e, a partir de agora, nada é registrado ou calculado: só o nível é mostrado. Não é possível desfazer.
 Rising level means charging (experimental) = Nível subindo = carregando (experimental)
 Before the icons = Antes dos ícones
+Next to TrafficMonitor = À direita do TrafficMonitor
 Where you moved it = Onde você o moveu
 Change position (move it, then click) = Mudar posição (mova e clique)
 Mirror other widgets = Espelhar os outros widgets

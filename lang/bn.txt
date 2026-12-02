@@ -279,6 +279,7 @@ Battery only = শুধু ব্যাটারি
 Use Battery only for {name}?\n\nIts battery history and statistics are deleted, and from now on nothing is recorded or worked out for it: only its level is shown. This cannot be undone. = {name}-এর জন্য শুধু ব্যাটারি ব্যবহার করবেন?\n\nএর ব্যাটারি ইতিহাস ও পরিসংখ্যান মুছে যাবে, এবং এখন থেকে এর জন্য কিছু রেকর্ড বা হিসাব করা হবে না: শুধু লেভেল দেখানো হবে। এটি ফেরানো যাবে না।
 Rising level means charging (experimental) = লেভেল বাড়লে চার্জিং ধরা হয় (পরীক্ষামূলক)
 Before the icons = আইকনগুলোর আগে
+Next to TrafficMonitor = Next to TrafficMonitor
 Where you moved it = আপনি যেখানে সরিয়েছেন
 Change position (move it, then click) = অবস্থান বদলান (সরান, তারপর ক্লিক করুন)
 Mirror other widgets = অন্য উইজেট মিরর করুন

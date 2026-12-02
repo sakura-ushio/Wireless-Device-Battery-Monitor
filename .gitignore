@@ -2,3 +2,6 @@
 /installer/target/
 # Built setup files: upload them to a GitHub release instead of committing them.
 /release/
+# 本地工具与日志目录，不进入仓库。
+/.opencode/
+/.waylog/

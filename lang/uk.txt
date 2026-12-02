@@ -283,6 +283,7 @@ Battery only = Лише батарея
 Use Battery only for {name}?\n\nIts battery history and statistics are deleted, and from now on nothing is recorded or worked out for it: only its level is shown. This cannot be undone. = Увімкнути «Лише батарея» для {name}?\n\nІсторію батареї та статистику буде видалено, і відтепер нічого не записується й не обчислюється: показується лише рівень заряду. Цю дію не можна скасувати.
 Rising level means charging (experimental) = Зростання рівня = заряджання (експериментально)
 Before the icons = Перед значками
+Next to TrafficMonitor = Праворуч від TrafficMonitor
 Where you moved it = Там, куди ви його перемістили
 Change position (move it, then click) = Змінити положення (перемістіть і клацніть)
 Mirror other widgets = Віддзеркалювати інші віджети

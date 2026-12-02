@@ -283,6 +283,7 @@ Battery only = 仅电池
 Use Battery only for {name}?\n\nIts battery history and statistics are deleted, and from now on nothing is recorded or worked out for it: only its level is shown. This cannot be undone. = 对 {name} 使用“仅电池”?\n\n其电池历史和统计将被删除，此后不再记录或计算任何内容：只显示电量。此操作无法撤销。
 Rising level means charging (experimental) = 电量上升即视为充电 (实验性)
 Before the icons = 图标之前
+Next to TrafficMonitor = 紧贴 TrafficMonitor 右侧
 Where you moved it = 你移动到的位置
 Change position (move it, then click) = 更改位置 (移动后单击)
 Mirror other widgets = 与其他小组件保持一致

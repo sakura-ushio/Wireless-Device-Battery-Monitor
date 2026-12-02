@@ -46,6 +46,7 @@ BatteryHub is free and will stay free = BatteryHub este gratuit și va rămâne 
 BatteryHub now shows one notification-area icon per device, with its level drawn in the icon.\n\nWindows places these icons like any other: drag them to reorder, or move them in or out of the hidden-icons area. If you don't see them, open Settings > Personalization > Taskbar > Other system tray icons and turn BatteryHub on. = BatteryHub afișează acum câte o pictogramă în zona de notificare pentru fiecare dispozitiv, cu nivelul bateriei desenat în pictogramă.\n\nWindows gestionează aceste pictograme ca pe oricare altele: trage-le pentru a le reordona sau muta în ori din zona pictogramelor ascunse. Dacă nu le vezi, deschide Setări > Personalizare > Bară de activități > Alte pictograme din bara de sistem și activează BatteryHub.
 BatteryHub: no devices found = BatteryHub: niciun dispozitiv găsit
 Before the icons = Înaintea pictogramelor
+Next to TrafficMonitor = În dreapta TrafficMonitor
 Blue = Albastru
 Brand colour = Culoarea mărcii
 Cancel = Anulează

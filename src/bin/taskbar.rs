@@ -341,6 +341,8 @@ const ID_SIDE_LEFT: usize = 99;
 const ID_SIDE_ICONS: usize = 118;
 /// "Widget position: Before the icons" (centred taskbar icons only).
 const ID_SIDE_BEFORE: usize = 119;
+/// "Widget position: next to TrafficMonitor" (its right, else the Start button's).
+const ID_SIDE_TRAFFIC: usize = 123;
 /// "Position on the taskbar: Change position": the widget follows the mouse until a click.
 const ID_POSITION_MOVE: usize = 211;
 /// "Mirror other widgets": every taskbar's widget alike, or each with its own place and order.
@@ -358,12 +360,14 @@ const ID_LEVEL_COLORS: usize = 218;
 const ID_PS_BLUETOOTH: usize = 219;
 
 /// Widget positions (registry WidgetLeft): next to the clock, at the left end, right after the
-/// taskbar icons, right before them (centred icons), or where it was put with the mouse.
+/// taskbar icons, right before them (centred icons), where it was put with the mouse, or right of
+/// TrafficMonitor (else right of the Start button).
 const SIDE_RIGHT: u32 = 0;
 const SIDE_LEFT: u32 = 1;
 const SIDE_ICONS: u32 = 2;
 const SIDE_BEFORE: u32 = 3;
 const SIDE_FREE: u32 = 4;
+const SIDE_TRAFFIC: u32 = 5;
 /// "Help": the GitHub page and ID_HELP_RELEASE_FIRST + i for the latest releases.
 const ID_HELP_GITHUB: usize = 200;
 const ID_HELP_RELEASE_FIRST: usize = 201;
@@ -3632,6 +3636,12 @@ impl App {
             SIDE_LEFT => to_client(tp::left_content_end(bar, br, self.main, WM_TRAY_PROBED)?) + gap,
             SIDE_ICONS => to_client(tp::icons_end(bar, br, right, &exclude(), self.main, WM_TRAY_PROBED)?) + gap,
             SIDE_BEFORE => (to_client(tp::icons_start(bar, br, right, &exclude(), self.main, WM_TRAY_PROBED)?) - w - gap).max(0),
+            SIDE_TRAFFIC => {
+                // Right of TrafficMonitor, else right of the Windows logo; the left chain's end when
+                // neither is a window (Windows 11 draws the Start button in XAML).
+                let x = traffic_right(bar).or_else(|| start_right(bar)).or_else(|| tp::left_content_end(bar, br, self.main, WM_TRAY_PROBED))?;
+                to_client(x) + gap
+            }
             SIDE_FREE => ((lay.free_x as f32 * s).round() as i32).clamp(0, (to_client(right) - w - (2.0 * s) as i32).max(0)),
             _ => {
                 let mut left = to_client(right) - w - (2.0 * s) as i32;
@@ -7260,7 +7270,7 @@ impl App {
         self.light = ui::taskbar_is_light();
         self.offset = batteryhub::util::reg_get_dword(SETTINGS_KEY, "TaskbarOffset").unwrap_or(0);
         let side = batteryhub::util::reg_get_dword(SETTINGS_KEY, "WidgetLeft").unwrap_or(0);
-        self.side = side.min(SIDE_FREE);
+        self.side = side.min(SIDE_TRAFFIC);
         self.align_left = side != SIDE_RIGHT;
         self.after_icons = side == SIDE_ICONS;
         self.free_x = batteryhub::util::reg_get_dword(SETTINGS_KEY, "WidgetFreeX").unwrap_or(0) as i32;
@@ -8183,6 +8193,7 @@ unsafe fn show_menu(from: Option<HWND>) {
                     let left_ok = if vertical_bar { MF_GRAYED } else { MF_ENABLED };
                     let _ = AppendMenuW(sub, MF_STRING | left_ok, ID_SIDE_ICONS, &windows::core::HSTRING::from(tr("Next to the icons")));
                     let _ = AppendMenuW(sub, MF_STRING | left_ok, ID_SIDE_LEFT, &windows::core::HSTRING::from(tr("Left")));
+                    let _ = AppendMenuW(sub, MF_STRING | left_ok, ID_SIDE_TRAFFIC, &windows::core::HSTRING::from(tr("Next to TrafficMonitor")));
                     // Right before the taskbar icons: only when they are centred.
                     let before_ok = if vertical_bar || !taskbar_centred() { MF_GRAYED } else { MF_ENABLED };
                     let _ = AppendMenuW(sub, MF_STRING | before_ok, ID_SIDE_BEFORE, &windows::core::HSTRING::from(tr("Before the icons")));
@@ -8191,12 +8202,13 @@ unsafe fn show_menu(from: Option<HWND>) {
                         SIDE_LEFT => Some(ID_SIDE_LEFT),
                         SIDE_ICONS => Some(ID_SIDE_ICONS),
                         SIDE_BEFORE => Some(ID_SIDE_BEFORE),
+                        SIDE_TRAFFIC => Some(ID_SIDE_TRAFFIC),
                         SIDE_FREE => None,
                         _ => Some(ID_SIDE_RIGHT),
                     };
                     match on {
                         Some(on) => {
-                            let _ = CheckMenuRadioItem(sub, ID_SIDE_RIGHT as u32, ID_SIDE_BEFORE as u32, on as u32, MF_BYCOMMAND.0);
+                            let _ = CheckMenuRadioItem(sub, ID_SIDE_RIGHT as u32, ID_SIDE_TRAFFIC as u32, on as u32, MF_BYCOMMAND.0);
                         }
                         None => {
                             // Put somewhere with the mouse ("Position on the taskbar > Change position").
@@ -8532,14 +8544,25 @@ unsafe fn show_menu(from: Option<HWND>) {
                         );
                     }
                 }
-                ID_SIDE_RIGHT | ID_SIDE_LEFT | ID_SIDE_ICONS | ID_SIDE_BEFORE => {
+                ID_SIDE_RIGHT | ID_SIDE_LEFT | ID_SIDE_ICONS | ID_SIDE_BEFORE | ID_SIDE_TRAFFIC => {
                     let side = match cmd.0 as usize {
                         ID_SIDE_LEFT => SIDE_LEFT,
                         ID_SIDE_ICONS => SIDE_ICONS,
                         ID_SIDE_BEFORE => SIDE_BEFORE,
+                        ID_SIDE_TRAFFIC => SIDE_TRAFFIC,
                         _ => SIDE_RIGHT,
                     };
-                    with_app(|a| a.change_layout(target, true, |l| l.side = side));
+                    // TrafficMonitor only shows on the main screen: that placement is offered for
+                    // the main taskbar alone, so show the widget on the main monitor only as well.
+                    if side == SIDE_TRAFFIC {
+                        batteryhub::util::reg_set_string(SETTINGS_KEY, "WidgetMonitor", "main");
+                    }
+                    with_app(|a| {
+                        if side == SIDE_TRAFFIC {
+                            a.choice = "main".into();
+                        }
+                        a.change_layout(target, true, |l| l.side = side);
+                    });
                 }
                 ID_POSITION_MOVE => {
                     with_app(|a| a.begin_move(target));
@@ -9313,6 +9336,85 @@ fn foreign_widgets(bar: HWND) -> Vec<(i32, i32)> {
         }
     }
     out
+}
+
+/// Screen x of the right edge of the taskbar's TrafficMonitor window, when it is shown on `bar`.
+/// TrafficMonitor draws itself in a `#32770` window titled `TrafficMonitorTaskbarWindow`, inside the
+/// taskbar or its `ReBarWindow32`; the title is its own and is not translated. When TrafficMonitor
+/// hosts that window in its own top-level window instead, one that lies inside the taskbar is used.
+fn traffic_right(bar: HWND) -> Option<i32> {
+    unsafe fn title_is_traffic(h: HWND) -> bool {
+        unsafe {
+            let mut txt = [0u16; 96];
+            let n = GetWindowTextW(h, &mut txt).max(0) as usize;
+            batteryhub::util::from_wide(&txt[..n]) == "TrafficMonitorTaskbarWindow"
+        }
+    }
+    unsafe extern "system" fn each(h: HWND, found: LPARAM) -> windows::core::BOOL {
+        unsafe {
+            let best = &mut *(found.0 as *mut Option<i32>);
+            if IsWindowVisible(h).as_bool() && title_is_traffic(h) {
+                let mut r = RECT::default();
+                if GetWindowRect(h, &mut r).is_ok() && r.right > r.left && r.bottom > r.top {
+                    *best = Some(best.map_or(r.right, |v| v.max(r.right)));
+                }
+            }
+            true.into()
+        }
+    }
+    let mut best: Option<i32> = None;
+    unsafe {
+        let _ = EnumChildWindows(Some(bar), Some(each), LPARAM(&mut best as *mut _ as isize));
+        if best.is_some() {
+            return best;
+        }
+        // A top-level copy on this taskbar: it has to fit inside the taskbar (the floating window
+        // is taller than it), so a copy on another monitor is not taken for this one.
+        let mut bar_rect = RECT::default();
+        if GetWindowRect(bar, &mut bar_rect).is_err() {
+            return None;
+        }
+        unsafe extern "system" fn top(h: HWND, found: LPARAM) -> windows::core::BOOL {
+            unsafe {
+                let (bar_rect, best) = &mut *(found.0 as *mut (RECT, Option<i32>));
+                if IsWindowVisible(h).as_bool() && title_is_traffic(h) {
+                    let mut r = RECT::default();
+                    if GetWindowRect(h, &mut r).is_ok()
+                        && r.right > r.left
+                        && r.bottom > r.top
+                        && r.left >= bar_rect.left
+                        && r.right <= bar_rect.right
+                        && r.top >= bar_rect.top
+                        && r.bottom <= bar_rect.bottom
+                    {
+                        *best = Some(best.map_or(r.right, |v| v.max(r.right)));
+                    }
+                }
+                true.into()
+            }
+        }
+        let mut top_level = (bar_rect, None);
+        let _ = EnumWindows(Some(top), LPARAM(&mut top_level as *mut _ as isize));
+        top_level.1
+    }
+}
+
+/// Screen x of the right edge of the Start button (the Windows logo) on `bar`, when the taskbar
+/// keeps a window for it (Windows 10 and ExplorerPatcher). Windows 11 draws it in XAML: the caller
+/// then falls back to `tray_probe::left_content_end`.
+fn start_right(bar: HWND) -> Option<i32> {
+    unsafe {
+        let h = FindWindowExW(Some(bar), None, w!("Start"), None).ok()?;
+        if h.0.is_null() || !IsWindowVisible(h).as_bool() {
+            return None;
+        }
+        let mut r = RECT::default();
+        if GetWindowRect(h, &mut r).is_ok() && r.right > r.left {
+            Some(r.right)
+        } else {
+            None
+        }
+    }
 }
 
 /// Compact widget, from the pieces (device, height): the tallest icon (a device's first piece)
