@@ -1,4 +1,4 @@
-# BatteryHub v2.3.1 (Rust)
+# BatteryHub v2.4 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,19 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v2.3.1.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v2.4.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and click **Update**. Your settings and autostart choice are kept.
+
+## New in v2.4
+
+Based on upstream v2.3.1, with the changes below.
+
+### Added
+
+- **The computer's own battery** (on by default: right-click → *Widget* → *Show this PC's battery*). It appears in the devices' strip as a laptop with the PC's percentage and is treated like any other device: 7-day history, average rate, time left, dashboard and alerts. It is shown on battery, and on AC while charging below 99 %; it hides on AC at 99 % or more, and once charging has stopped at 90 % or more (a charge limit). It stays first in the strip and cannot be dragged.
+- **Next to TrafficMonitor** (*Widget position* → *Next to TrafficMonitor*): the widget sits 6 DIP right of TrafficMonitor, or right of the Start button when TrafficMonitor is not running. The anchor is recomputed on every placement, so it does not move with DPI or resolution changes. Main monitor only.
 
 ## New in v2.3.1
 
