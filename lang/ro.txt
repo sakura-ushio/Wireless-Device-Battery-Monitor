@@ -179,6 +179,11 @@ Nov = Nov
 Now = Acum
 Oct = Oct
 On battery = Pe baterie
+
+This PC = Acest PC
+PC = PC
+Show this PC's battery = Arată bateria acestui PC
+AC power = Alimentare de la rețea
 On battery, at {rate} (average). = Pe baterie, la rata {rate} (medie).
 On hover = La trecerea cursorului
 On power and fully charged. = Alimentat și încărcat complet.

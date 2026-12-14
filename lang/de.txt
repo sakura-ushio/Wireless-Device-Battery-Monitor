@@ -108,6 +108,11 @@ Nov = Nov
 Now = Jetzt
 Oct = Okt
 On battery = Im Akkubetrieb
+
+This PC = Dieser PC
+PC = PC
+Show this PC's battery = Batterie dieses PCs anzeigen
+AC power = Netzbetrieb
 On battery, at {rate} (average). = Im Akkubetrieb, bei {rate} (Durchschnitt).
 On power and fully charged. = Am Strom und voll geladen.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Nur gemessene Abschnitte zählen: Zeit, in der BatteryHub nicht lief, der PC aus war oder das Gerät getrennt war, wird ausgelassen, und zwischen Messwerten wird nichts ergänzt. Sitzungen unter 30 Minuten im Akkubetrieb oder 5 Minuten am Strom oder Ladungen unter 5% fließen nicht in Durchschnitte ein.

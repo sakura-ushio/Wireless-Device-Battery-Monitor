@@ -107,6 +107,11 @@ Nov = নভে
 Now = এখন
 Oct = অক্টো
 On battery = ব্যাটারিতে
+
+This PC = এই পিসি
+PC = PC
+Show this PC's battery = এই পিসির ব্যাটারি দেখান
+AC power = এসি পাওয়ার
 On battery, at {rate} (average). = ব্যাটারিতে, {rate} হারে (গড়)।
 On power and fully charged. = পাওয়ারে এবং সম্পূর্ণ চার্জড।
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = শুধু মাপা সময়কাল ধরা হয়: BatteryHub বন্ধ থাকার, পিসি বন্ধ থাকার বা ডিভাইস সংযোগ বিচ্ছিন্ন থাকার সময় বাদ যায় এবং রিডিংয়ের মাঝে কিছু অনুমান করে ভরা হয় না। ব্যাটারিতে ৩০ মিনিটের কম বা পাওয়ারে ৫ মিনিটের কম সময়ের সেশন, বা ৫%-এর কম চার্জ গড়ের জন্য ব্যবহার করা হয় না।

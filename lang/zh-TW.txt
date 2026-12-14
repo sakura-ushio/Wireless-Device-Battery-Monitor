@@ -108,6 +108,11 @@ Nov = 11月
 Now = 現在
 Oct = 10月
 On battery = 使用電池
+
+This PC = 本機
+PC = PC
+Show this PC's battery = 顯示本機電池
+AC power = 交流電源
 On battery, at {rate} (average). = 使用電池，速度 {rate}（平均）。
 On power and fully charged. = 已接上電源並充滿。
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = 只計算測得的時段：BatteryHub 未執行、電腦關機或裝置中斷連線的時間會被排除，讀數之間不做填補。使用電池少於 30 分鐘、接上電源少於 5 分鐘的時段以及小於 5% 的充電不計入平均值。

@@ -48,7 +48,12 @@ pub enum DeviceKind {
     Cpu,
     Gpu,
     Memory,
+    /// The computer's own battery (GetSystemPowerStatus): a battery device of the PC itself.
+    Computer,
 }
+
+/// The key of the computer's own battery, treated like a device of its own.
+pub const PC_BATTERY_KEY: &str = "pc:battery";
 
 impl DeviceKind {
     /// Segoe MDL2 / Fluent icon glyph for the kind (same font the original draws with).
@@ -62,6 +67,7 @@ impl DeviceKind {
             DeviceKind::Phone => '\u{E8EA}',
             DeviceKind::Microphone => '\u{E720}',
             DeviceKind::Other => '\u{E83F}',
+            DeviceKind::Computer => '\u{E7F4}',
             // Not used: device_icon draws these kinds' names as text instead.
             DeviceKind::Cpu | DeviceKind::Gpu | DeviceKind::Memory => '\u{E83F}',
         }
@@ -85,6 +91,7 @@ impl DeviceKind {
             DeviceKind::Cpu => n_("CPU"),
             DeviceKind::Gpu => n_("GPU"),
             DeviceKind::Memory => n_("RAM"),
+            DeviceKind::Computer => n_("PC"),
             DeviceKind::Other => n_("Device"),
         }
     }

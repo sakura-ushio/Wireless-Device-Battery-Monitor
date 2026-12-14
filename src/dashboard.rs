@@ -135,6 +135,7 @@ pub fn decode_status(line: &str) -> Option<(DeviceStatus, String)> {
         6 => DeviceKind::Microphone,
         7 => DeviceKind::Earbuds,
         8 => DeviceKind::Speaker,
+        12 => DeviceKind::Computer,
         _ => DeviceKind::Other,
     };
     let hw = f[13].split_once(':').and_then(|(v, p)| Some((u16::from_str_radix(v, 16).ok()?, u16::from_str_radix(p, 16).ok()?)));
@@ -963,6 +964,10 @@ impl Dash {
         }
         if d.is_full() {
             return (Some(tr("Full")), tr("On power and fully charged."));
+        }
+        // The PC on AC but not charging (a charge limit below 90%): no "time left on battery".
+        if d.kind == DeviceKind::Computer && !d.charging && d.via == "AC power" {
+            return (None, tr("AC power"));
         }
         // The average when there is one; before that an early estimate from what was measured so
         // far, said as such.
@@ -2039,5 +2044,18 @@ mod tests {
         assert_eq!(decode_status(&old.join(&SEP.to_string())).unwrap().0.buds, None);
         assert_eq!(short_name("AirPods Pro"), "AirPo...");
         assert_eq!(short_name("Mouse"), "Mouse");
+    }
+
+    #[test]
+    fn the_computer_battery_round_trips_with_its_kind() {
+        let s = DeviceStatus {
+            key: crate::device::PC_BATTERY_KEY.into(),
+            name: "This PC".into(),
+            kind: DeviceKind::Computer,
+            percent: 73,
+            ..Default::default()
+        };
+        let (d, _) = decode_status(&encode_status(&s, "")).unwrap();
+        assert_eq!((d.kind, d.percent), (DeviceKind::Computer, 73));
     }
 }

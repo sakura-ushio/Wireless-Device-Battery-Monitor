@@ -27,6 +27,7 @@ use windows::Win32::Foundation::{COLORREF, ERROR_ALREADY_EXISTS, GetLastError, H
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX2};
+use windows::Win32::System::Power::{CallNtPowerInformation, GetSystemPowerStatus, SystemBatteryState, SYSTEM_BATTERY_STATE, SYSTEM_POWER_STATUS};
 use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, SetProcessWorkingSetSize};
 use windows::Win32::UI::Controls::{
     TOOLTIPS_CLASSW, TTF_ABSOLUTE, TTF_TRACK, TTM_ADDTOOLW, TTM_GETBUBBLESIZE, TTM_SETMAXTIPWIDTH, TTM_TRACKACTIVATE, TTM_TRACKPOSITION, TTM_UPDATETIPTEXTW, TTS_ALWAYSTIP, TTS_NOPREFIX, TTTOOLINFOW,
@@ -298,6 +299,8 @@ const NO_ROOM_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 const ROOM_SAID_TICKS: u32 = 30;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x0012;
 const PBT_APMSUSPEND: usize = 0x0004;
+/// The AC / battery state changed (plugged in or out, battery level moved).
+const PBT_APMPOWERSTATUSCHANGE: usize = 0x000A;
 /// Battery refresh intervals offered in the menu, in minutes.
 const INTERVALS: [(u32, &str); 5] = [(1, n_("1 minute")), (5, n_("5 minutes")), (10, n_("10 minutes")), (30, n_("30 minutes")), (60, n_("1 hour"))];
 /// 30..34: menu ids 10 / 11 belong to ID_ICONS_MODE / ID_VERSIONS (issue #171).
@@ -358,6 +361,8 @@ const ID_CONNECTION_ICONS: usize = 216;
 const ID_LEVEL_COLORS: usize = 218;
 /// "PlayStation battery over Bluetooth": off unless chosen (drivers/playstation.rs, #906).
 const ID_PS_BLUETOOTH: usize = 219;
+/// "Show this PC's battery" (the computer's own battery, on battery or while charging).
+const ID_SHOW_PC_BATTERY: usize = 220;
 
 /// Widget positions (registry WidgetLeft): next to the clock, at the left end, right after the
 /// taskbar icons, right before them (centred icons), where it was put with the mouse, or right of
@@ -701,6 +706,8 @@ struct App {
     /// "Show the icon when no device is connected" turned off: nothing on the strip then, and the
     /// app's own notification-area icon (APP_UID) holds the menu.
     hide_empty: bool,
+    /// Show the computer's own battery as a device (on battery, or on AC below the hide rule).
+    show_pc_battery: bool,
     /// System readings enabled on the main taskbar (default off).
     sensor_sources: Sources,
     temperature_unit: TemperatureUnit,
@@ -5319,8 +5326,10 @@ impl App {
         let series = self.history.series(&d.key);
         let read_now = d.connected && !d.asleep && d.percent >= 0;
         let st = batteryhub::stats::compute(&series, read_now.then_some((d.percent, d.charging)));
+        // The PC on AC but not charging (a charge limit below 90 %): no "time left on battery".
+        let pc_on_ac = d.kind == DeviceKind::Computer && !d.charging && d.via == "AC power";
         // Rate of the forecast: down on battery, up while charging (none when full or not read).
-        let est = if !read_now || d.is_full() {
+        let est = if !read_now || d.is_full() || pc_on_ac {
             None
         } else if d.charging {
             st.charge_estimate()
@@ -5330,6 +5339,8 @@ impl App {
         let (show_chart, show_time) = card_opts(&d.key);
         let left_text = if !read_now || d.is_full() || !show_time {
             String::new()
+        } else if pc_on_ac {
+            tr("AC power")
         } else {
             match st.time_left(d.percent, d.charging) {
                 Some((h, _)) if d.charging => trf("full in about {time}", &[("time", &fmt_hours(h))]),
@@ -6463,9 +6474,38 @@ impl App {
         }
     }
 
+    /// The computer's own battery as a device, while the show/hide rule lets it appear.
+    fn pc_battery_device(&self) -> Option<DeviceStatus> {
+        if !self.show_pc_battery {
+            return None;
+        }
+        let pc = pc_battery()?;
+        Some(DeviceStatus {
+            key: batteryhub::device::PC_BATTERY_KEY.into(),
+            name: tr("This PC"),
+            via: if pc.on_ac { n_("AC power").into() } else { n_("On battery").into() },
+            kind: DeviceKind::Computer,
+            percent: pc.percent,
+            charging: pc.charging,
+            connected: true,
+            grace_sec: 0,
+            ..Default::default()
+        })
+    }
+
     /// Adds / updates the devices of a read; devices reporting "off" are removed and their
     /// receiver is remembered for quick checks.
     fn merge(&mut self, mut fresh: Vec<DeviceStatus>) {
+        // The computer's own battery is a device of its own: inserted at the front while it shows,
+        // removed when it is hidden (on AC and full, or the setting is off).
+        if let Some(pc) = self.pc_battery_device() {
+            fresh.retain(|s| s.key != batteryhub::device::PC_BATTERY_KEY);
+            fresh.insert(0, pc);
+        } else {
+            self.devices.remove(batteryhub::device::PC_BATTERY_KEY);
+            self.order.retain(|k| k != batteryhub::device::PC_BATTERY_KEY);
+            self.zero_once.remove(batteryhub::device::PC_BATTERY_KEY);
+        }
         self.doubt_zero(&mut fresh);
         self.record_history(&fresh);
         self.remember_devices(&fresh);
@@ -6510,6 +6550,7 @@ impl App {
             self.devices.insert(s.key.clone(), Tracked { status: s, seen: now, reported });
         }
         self.order.retain(|k| self.devices.contains_key(k));
+        pin_pc_first(&mut self.order);
         self.vibrations.retain_live(|key| {
             let s = &self.devices.get(key)?.status;
             if s.connected && !s.asleep { s.vibration_product() } else { None }
@@ -6586,13 +6627,16 @@ impl App {
             let mut cur = self.order.clone();
             let lay = self.layout_of(self.menu_on);
             settings::apply_order(&mut cur, &lay.order);
-            let order = settings::swapped(&cur, &lay.order, a, b);
+            let mut order = settings::swapped(&cur, &lay.order, a, b);
+            pin_pc_first(&mut order);
             self.change_layout(self.menu_on, true, |l| l.order = order);
             return;
         }
         self.saved_order = settings::swapped(&self.order, &self.saved_order, a, b);
+        pin_pc_first(&mut self.saved_order);
         settings::set_order(SETTINGS_KEY, &self.saved_order);
         settings::apply_order(&mut self.order, &self.saved_order);
+        pin_pc_first(&mut self.order);
         self.reordered = true;
         self.card_cache.clear();
         self.paint();
@@ -6610,13 +6654,16 @@ impl App {
             let mut cur = self.order.clone();
             let lay = self.layout_of(self.drag_on);
             settings::apply_order(&mut cur, &lay.order);
-            let order = settings::moved(&cur, &lay.order, a, b);
+            let mut order = settings::moved(&cur, &lay.order, a, b);
+            pin_pc_first(&mut order);
             self.change_layout(self.drag_on, true, |l| l.order = order);
             return;
         }
         self.saved_order = settings::moved(&self.order, &self.saved_order, a, b);
+        pin_pc_first(&mut self.saved_order);
         settings::set_order(SETTINGS_KEY, &self.saved_order);
         settings::apply_order(&mut self.order, &self.saved_order);
+        pin_pc_first(&mut self.order);
         self.reordered = true;
         self.card_cache.clear();
         self.paint();
@@ -6700,6 +6747,9 @@ impl App {
         let x = if v.vertical { y } else { x };
         let Some(i) = v.hits.iter().find(|h| x >= h.0 && x < h.1).map(|h| h.2) else { return };
         let Some(key) = self.strip_device(strip, i).map(|d| d.key) else { return };
+        if key == batteryhub::device::PC_BATTERY_KEY {
+            return;
+        }
         let Some(v) = self.view(strip) else { return };
         let start = v.starts.get(&key).copied().unwrap_or(x);
         self.drag_at = x;
@@ -6755,6 +6805,7 @@ impl App {
                     v.slides.insert(key, (d, Instant::now()));
                 }
             }
+            pin_pc_first(&mut self.order);
             self.paint();
         }
     }
@@ -6776,6 +6827,11 @@ impl App {
     /// the level before it stays.
     fn doubt_zero(&mut self, fresh: &mut [DeviceStatus]) {
         for s in fresh.iter_mut() {
+            // The computer's own 0 % is a real level, not a wake-up misread.
+            if s.key == batteryhub::device::PC_BATTERY_KEY {
+                self.zero_once.remove(&s.key);
+                continue;
+            }
             // Flydigi's bottom step is a valid 0% and can be a 20-point jump on the Vader.
             if !s.connected || s.percent != 0 || s.hw.is_some_and(|(vid, pid)| batteryhub::drivers::flydigi::supports(vid, pid)) {
                 self.zero_once.remove(&s.key);
@@ -7283,6 +7339,7 @@ impl App {
         self.connection_icons = batteryhub::util::reg_get_dword(SETTINGS_KEY, "ConnectionIcons").unwrap_or(0) != 0;
         settings::ORDER_LOCKED.store(self.lock_order, std::sync::atomic::Ordering::Relaxed);
         self.hide_empty = batteryhub::util::reg_get_dword(SETTINGS_KEY, "HideWhenEmpty").unwrap_or(0) != 0;
+        self.show_pc_battery = batteryhub::util::reg_get_dword(SETTINGS_KEY, "ShowPcBattery").unwrap_or(1) != 0;
         let enabled = |name| batteryhub::util::reg_get_dword(SETTINGS_KEY, name).unwrap_or(0) != 0;
         self.sensor_sources = Sources { loads: enabled("SystemStats"), cpu_temp: enabled("CpuTemperature"), gpu_temp: enabled("GpuTemperature") };
         self.temperature_unit = settings::temperature_unit(SETTINGS_KEY);
@@ -8228,6 +8285,9 @@ unsafe fn show_menu(from: Option<HWND>) {
                 icons.set(widget, ID_COMPACT as u32, false, ui::glyph::SHRINK);
                 let _ = AppendMenuW(widget, MF_STRING | check(look.sources.loads), ID_SYSTEM_STATS, &windows::core::HSTRING::from(tr("Show CPU, GPU and RAM")));
                 icons.set(widget, ID_SYSTEM_STATS as u32, false, ui::glyph::CHIP);
+                let show_pc = with_app(|a| a.show_pc_battery).unwrap_or(true);
+                let _ = AppendMenuW(widget, MF_STRING | check(show_pc), ID_SHOW_PC_BATTERY, &windows::core::HSTRING::from(tr("Show this PC's battery")));
+                icons.set(widget, ID_SHOW_PC_BATTERY as u32, false, ui::glyph::MONITOR);
                 if let Ok(sub) = CreatePopupMenu() {
                     ui::MenuIcons::check_or_icon(sub);
                     for (id, label, on) in [
@@ -8660,6 +8720,13 @@ unsafe fn show_menu(from: Option<HWND>) {
                 }
                 ID_SYSTEM_STATS => {
                     with_app(|a| a.set_look(target, None, |l| l.sources.loads = !l.sources.loads));
+                }
+                ID_SHOW_PC_BATTERY => {
+                    with_app(|a| {
+                        a.show_pc_battery = !a.show_pc_battery;
+                        save_dword("ShowPcBattery", a.show_pc_battery as u32);
+                        a.merge(Vec::new());
+                    });
                 }
                 ID_CPU_TEMPERATURE => {
                     with_app(|a| a.set_look(target, None, |l| l.sources.cpu_temp = !l.sources.cpu_temp));
@@ -9417,6 +9484,69 @@ fn start_right(bar: HWND) -> Option<i32> {
     }
 }
 
+/// What the computer's own battery says right now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PcBattery {
+    percent: i32,
+    charging: bool,
+    on_ac: bool,
+}
+
+/// Reads the PC's own battery and applies the show/hide rule. `None`: no system battery, unknown
+/// level, or hidden while on AC (99 % or more, or charging stopped at 90 % or more).
+fn pc_battery() -> Option<PcBattery> {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.ok()?;
+    let mut state = SYSTEM_BATTERY_STATE::default();
+    let have_state = unsafe {
+        CallNtPowerInformation(
+            SystemBatteryState,
+            None,
+            0,
+            Some(&mut state as *mut _ as *mut core::ffi::c_void),
+            size_of::<SYSTEM_BATTERY_STATE>() as u32,
+        )
+        .0 == 0
+    };
+    pc_battery_from(&status, have_state.then_some(&state))
+}
+
+/// The rule above, on the two status structures (no Win32 call, so it can be tested).
+fn pc_battery_from(status: &SYSTEM_POWER_STATUS, state: Option<&SYSTEM_BATTERY_STATE>) -> Option<PcBattery> {
+    if status.BatteryFlag == 255 || status.BatteryFlag & 128 != 0 {
+        return None;
+    }
+    let mut percent = status.BatteryLifePercent as i32;
+    if percent > 100 {
+        // Unknown percent: use the capacity ratio when powrprof gave one.
+        let s = state?;
+        if s.MaxCapacity == 0 {
+            return None;
+        }
+        percent = (s.RemainingCapacity as u64 * 100 / s.MaxCapacity as u64) as i32;
+    }
+    if !(0..=100).contains(&percent) {
+        return None;
+    }
+    // GetSystemPowerStatus is the canonical answer; powrprof fills in when it does not know.
+    let on_ac = if status.ACLineStatus <= 1 { status.ACLineStatus == 1 } else { state.is_some_and(|s| s.AcOnLine) };
+    let charging = state.map_or(status.BatteryFlag & 8 != 0, |s| s.Charging);
+    if on_ac && (percent >= 99 || (!charging && percent >= 90)) {
+        return None;
+    }
+    Some(PcBattery { percent, charging: on_ac && charging, on_ac })
+}
+
+/// Keeps the computer's battery first in a device order (it cannot be dragged).
+fn pin_pc_first(order: &mut Vec<String>) {
+    if let Some(i) = order.iter().position(|k| k == batteryhub::device::PC_BATTERY_KEY) {
+        if i != 0 {
+            let k = order.remove(i);
+            order.insert(0, k);
+        }
+    }
+}
+
 /// Compact widget, from the pieces (device, height): the tallest icon (a device's first piece)
 /// and the tallest piece under one, over the devices that have both. Used by every device, so all
 /// levels sit on one line (#845, #821).
@@ -10155,6 +10285,11 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                     a.stop_alerts();
                     a.save_history_now();
                 });
+                LRESULT(1)
+            }
+            WM_POWERBROADCAST if wp.0 == PBT_APMPOWERSTATUSCHANGE => {
+                // Plugged in / out, or the battery level moved: sync the PC's own battery at once.
+                with_app(|a| a.merge(Vec::new()));
                 LRESULT(1)
             }
             WM_POWERBROADCAST if wp.0 == PBT_APMRESUMEAUTOMATIC => {
@@ -11229,5 +11364,44 @@ mod tests {
         MASKS.with(|c| assert!(c.borrow().1 <= MASK_CACHE_BYTES));
         drop(fonts);
         MASKS.with(|c| assert!(c.borrow().0.is_empty()));
+    }
+
+    fn pc_status(ac: u8, flag: u8, percent: u8) -> SYSTEM_POWER_STATUS {
+        SYSTEM_POWER_STATUS { ACLineStatus: ac, BatteryFlag: flag, BatteryLifePercent: percent, ..Default::default() }
+    }
+
+    #[test]
+    fn pc_battery_shows_on_battery_and_while_charging_below_the_limit() {
+        // On battery: always shown, never charging.
+        assert_eq!(pc_battery_from(&pc_status(0, 0, 80), None), Some(PcBattery { percent: 80, charging: false, on_ac: false }));
+        assert_eq!(pc_battery_from(&pc_status(0, 0, 95), None), Some(PcBattery { percent: 95, charging: false, on_ac: false }));
+        // On AC and charging: shown below 99 %.
+        assert_eq!(pc_battery_from(&pc_status(1, 8, 80), None), Some(PcBattery { percent: 80, charging: true, on_ac: true }));
+        assert_eq!(pc_battery_from(&pc_status(1, 8, 98), None), Some(PcBattery { percent: 98, charging: true, on_ac: true }));
+        // 99 % or more (also 100 % trickle) and charging stopped at 90 %: hidden.
+        assert_eq!(pc_battery_from(&pc_status(1, 8, 99), None), None);
+        assert_eq!(pc_battery_from(&pc_status(1, 8, 100), None), None);
+        assert_eq!(pc_battery_from(&pc_status(1, 0, 90), None), None);
+        assert_eq!(pc_battery_from(&pc_status(1, 0, 95), None), None);
+        // On AC, not charging, below 90 % (a charge limit): still shown, without a bolt.
+        assert_eq!(pc_battery_from(&pc_status(1, 0, 89), None), Some(PcBattery { percent: 89, charging: false, on_ac: true }));
+        // No system battery, or an unknown battery flag.
+        assert_eq!(pc_battery_from(&pc_status(0, 128, 80), None), None);
+        assert_eq!(pc_battery_from(&pc_status(0, 255, 80), None), None);
+        // Unknown percent: the capacity ratio from powrprof.
+        let st = SYSTEM_BATTERY_STATE { BatteryPresent: true, MaxCapacity: 100, RemainingCapacity: 80, ..Default::default() };
+        assert_eq!(pc_battery_from(&pc_status(0, 0, 255), Some(&st)), Some(PcBattery { percent: 80, charging: false, on_ac: false }));
+        // powrprof reports the charging state even when BatteryFlag does not.
+        let st = SYSTEM_BATTERY_STATE { BatteryPresent: true, AcOnLine: true, Charging: true, ..Default::default() };
+        assert_eq!(pc_battery_from(&pc_status(1, 0, 80), Some(&st)), Some(PcBattery { percent: 80, charging: true, on_ac: true }));
+    }
+
+    #[test]
+    fn the_pc_battery_stays_first_in_the_order() {
+        let mut order = vec!["a".to_string(), batteryhub::device::PC_BATTERY_KEY.to_string(), "b".to_string()];
+        pin_pc_first(&mut order);
+        assert_eq!(order, [batteryhub::device::PC_BATTERY_KEY, "a", "b"]);
+        pin_pc_first(&mut order);
+        assert_eq!(order[0], batteryhub::device::PC_BATTERY_KEY);
     }
 }

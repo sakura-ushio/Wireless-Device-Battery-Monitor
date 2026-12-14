@@ -108,6 +108,11 @@ Nov = nov
 Now = Nu
 Oct = okt
 On battery = Op batterij
+
+This PC = Deze pc
+PC = PC
+Show this PC's battery = Batterij van deze pc tonen
+AC power = Netvoeding
 On battery, at {rate} (average). = Op batterij, bij {rate} (gemiddeld).
 On power and fully charged. = Aan de stroom en volledig opgeladen.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Alleen gemeten stukken tellen: tijd waarin BatteryHub niet draaide, de pc uit stond of het apparaat niet verbonden was, wordt weggelaten, en tussen metingen wordt niets ingevuld. Sessies korter dan 30 minuten op batterij of 5 minuten aan de stroom, of ladingen onder 5%, tellen niet mee voor gemiddelden.

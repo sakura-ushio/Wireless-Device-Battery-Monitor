@@ -108,6 +108,11 @@ Nov = Thg 11
 Now = Bây giờ
 Oct = Thg 10
 On battery = Đang dùng pin
+
+This PC = Máy tính này
+PC = PC
+Show this PC's battery = Hiển thị pin của máy tính này
+AC power = Nguồn AC
 On battery, at {rate} (average). = Đang dùng pin, ở mức {rate} (trung bình).
 On power and fully charged. = Đang cắm nguồn và đã sạc đầy.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Chỉ tính các khoảng đã đo: thời gian BatteryHub không chạy, máy tính tắt hoặc thiết bị ngắt kết nối bị loại bỏ, và không điền gì giữa các lần đo. Các phiên ngắn hơn 30 phút dùng pin hoặc 5 phút cắm nguồn, hoặc các lần sạc dưới 5%, không được dùng để tính trung bình.

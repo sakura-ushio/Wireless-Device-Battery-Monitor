@@ -108,6 +108,11 @@ Nov = nov.
 Now = Most
 Oct = okt.
 On battery = Akkumulátorról
+
+This PC = Ez a számítógép
+PC = PC
+Show this PC's battery = A számítógép akkumulátorának megjelenítése
+AC power = Hálózati tápellátás
 On battery, at {rate} (average). = Akkumulátorról, {rate} sebességgel (átlag).
 On power and fully charged. = Tápellátáson és teljesen feltöltve.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Csak a mért szakaszok számítanak: az az idő, amikor a BatteryHub nem futott, a gép ki volt kapcsolva vagy az eszköz le volt választva, kimarad, és a mérések között semmi sem kerül kitöltésre. A 30 percnél rövidebb akkumulátoros vagy 5 percnél rövidebb tápellátásos alkalmak, illetve az 5% alatti töltések nem számítanak bele az átlagokba.

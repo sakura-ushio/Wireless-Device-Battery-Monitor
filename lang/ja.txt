@@ -108,6 +108,11 @@ Nov = 11月
 Now = 今
 Oct = 10月
 On battery = バッテリー駆動
+
+This PC = この PC
+PC = PC
+Show this PC's battery = この PC のバッテリーを表示
+AC power = AC 電源
 On battery, at {rate} (average). = バッテリー駆動、{rate} (平均)。
 On power and fully charged. = 電源接続中で満充電。
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = 計測した区間だけを数えます。BatteryHub が動いていなかった時間、PC の電源が切れていた時間、デバイスが切断されていた時間は除外し、記録の間を補完することはありません。バッテリー駆動 30 分未満、電源接続 5 分未満のセッション、および 5% 未満の充電は平均に使いません。

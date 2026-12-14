@@ -108,6 +108,11 @@ Nov = พ.ย.
 Now = ตอนนี้
 Oct = ต.ค.
 On battery = ใช้แบตเตอรี่
+
+This PC = พีซีนี้
+PC = PC
+Show this PC's battery = แสดงแบตเตอรี่ของพีซีนี้
+AC power = ไฟ AC
 On battery, at {rate} (average). = ใช้แบตเตอรี่ ที่ {rate} (เฉลี่ย)
 On power and fully charged. = เสียบไฟและชาร์จเต็มแล้ว
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = นับเฉพาะช่วงที่วัดได้: เวลาที่ BatteryHub ไม่ได้ทำงาน คอมพิวเตอร์ปิดอยู่ หรืออุปกรณ์ไม่ได้เชื่อมต่อจะไม่ถูกนับ และจะไม่มีการเติมค่าระหว่างการอ่าน รอบที่ใช้แบตเตอรี่สั้นกว่า 30 นาทีหรือเสียบไฟสั้นกว่า 5 นาที หรือการชาร์จที่น้อยกว่า 5% จะไม่นำมาคำนวณค่าเฉลี่ย

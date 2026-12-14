@@ -108,6 +108,11 @@ Nov = 11월
 Now = 지금
 Oct = 10월
 On battery = 배터리 사용 중
+
+This PC = 이 PC
+PC = PC
+Show this PC's battery = 이 PC의 배터리 표시
+AC power = AC 전원
 On battery, at {rate} (average). = 배터리 사용 중, {rate}(평균).
 On power and fully charged. = 전원 연결됨, 완전히 충전됨.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = 측정된 구간만 계산합니다. BatteryHub가 실행되지 않았거나 PC가 꺼져 있었거나 장치가 연결되지 않았던 시간은 제외하며, 기록 사이를 채우지 않습니다. 배터리 30분 미만, 전원 5분 미만인 세션과 5% 미만의 충전은 평균에 사용하지 않습니다.

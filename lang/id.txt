@@ -108,6 +108,11 @@ Nov = Nov
 Now = Sekarang
 Oct = Okt
 On battery = Memakai baterai
+
+This PC = PC ini
+PC = PC
+Show this PC's battery = Tampilkan baterai PC ini
+AC power = Daya AC
 On battery, at {rate} (average). = Memakai baterai, pada {rate} (rata-rata).
 On power and fully charged. = Tersambung ke daya dan terisi penuh.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Hanya rentang yang terukur yang dihitung: waktu saat BatteryHub tidak berjalan, PC mati, atau perangkat terputus tidak dihitung, dan tidak ada yang diisi di antara pembacaan. Sesi yang lebih singkat dari 30 menit dengan baterai atau 5 menit dengan daya, atau pengisian di bawah 5%, tidak dipakai untuk rata-rata.

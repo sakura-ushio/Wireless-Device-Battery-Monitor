@@ -1089,7 +1089,9 @@ pub fn append_device_menus(
             icons.set(sub, id(ITEM_SHOW) as u32, false, glyph::VIEW);
             if !sys {
                 let check = if kept(settings_key).contains(&d.key) { MF_CHECKED } else { MF_UNCHECKED };
-                let _ = AppendMenuW(sub, MF_STRING | check, id(ITEM_KEEP), &hs(&tr("Keep on the taskbar when disconnected")));
+                // The computer's battery is hidden on AC by its own rule: keeping it would fight that.
+                let keep_ok = if d.key == crate::device::PC_BATTERY_KEY { MF_GRAYED } else { MF_ENABLED };
+                let _ = AppendMenuW(sub, MF_STRING | check | keep_ok, id(ITEM_KEEP), &hs(&tr("Keep on the taskbar when disconnected")));
                 icons.set(sub, id(ITEM_KEEP) as u32, false, glyph::PIN);
                 // Global switch for the one-time offer. It lives here so it is right where the user
                 // can also join the two connections by hand.
@@ -1192,10 +1194,16 @@ pub fn append_device_menus(
                 ((n_("Move left"), glyph::LEFT), (n_("Move right"), glyph::RIGHT))
             };
             // Not while "Lock device positions" is on.
-            let free = !ORDER_LOCKED.load(std::sync::atomic::Ordering::Relaxed);
+            // Not while "Lock device positions" is on, and never for the computer's own battery.
+            let free = !ORDER_LOCKED.load(std::sync::atomic::Ordering::Relaxed) && d.key != crate::device::PC_BATTERY_KEY;
             // Devices and sensors are on two widgets: each moves among its own.
             let same = |j: usize| devices.get(j).is_some_and(|o| o.is_system() == sys);
-            for (item, (label, g), enabled) in [(ITEM_MOVE_BACK, back, free && i > 0 && same(i - 1)), (ITEM_MOVE_ON, on, free && same(i + 1))] {
+            // The computer's battery is pinned first: nothing moves across it.
+            let movable = |j: usize| devices.get(j).is_some_and(|o| o.key != crate::device::PC_BATTERY_KEY);
+            for (item, (label, g), enabled) in [
+                (ITEM_MOVE_BACK, back, free && i > 0 && same(i - 1) && movable(i - 1)),
+                (ITEM_MOVE_ON, on, free && same(i + 1) && movable(i + 1)),
+            ] {
                 let _ = AppendMenuW(sub, MF_STRING | if enabled { MF_ENABLED } else { MF_GRAYED }, id(item), &hs(&tr(label)));
                 icons.set(sub, id(item) as u32, false, g);
             }

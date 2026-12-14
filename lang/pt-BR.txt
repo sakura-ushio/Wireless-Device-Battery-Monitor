@@ -108,6 +108,11 @@ Nov = nov
 Now = Agora
 Oct = out
 On battery = Na bateria
+
+This PC = Este PC
+PC = PC
+Show this PC's battery = Mostrar a bateria deste PC
+AC power = Tomada
 On battery, at {rate} (average). = Na bateria, a {rate} (média).
 On power and fully charged. = Na tomada e totalmente carregado.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Só os trechos medidos contam: o tempo em que o BatteryHub não estava rodando, o PC estava desligado ou o dispositivo desconectado é ignorado, e nada é preenchido entre as leituras. Sessões com menos de 30 minutos na bateria ou 5 minutos na tomada, ou cargas abaixo de 5%, não entram nas médias.

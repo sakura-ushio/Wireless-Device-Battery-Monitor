@@ -108,6 +108,11 @@ Nov = лис
 Now = Зараз
 Oct = жов
 On battery = На батареї
+
+This PC = Цей комп'ютер
+PC = PC
+Show this PC's battery = Показувати батарею цього комп'ютера
+AC power = Мережа
 On battery, at {rate} (average). = На батареї, при {rate} (у середньому).
 On power and fully charged. = Від мережі й повністю заряджено.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Враховуються лише виміряні відрізки: час, коли BatteryHub не працював, ПК був вимкнений або пристрій від'єднаний, пропускається, і між вимірюваннями нічого не додається. Сеанси, коротші за 30 хвилин на батареї або 5 хвилин від мережі, а також заряджання менше 5%, у середніх не враховуються.

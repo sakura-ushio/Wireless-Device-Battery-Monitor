@@ -108,6 +108,11 @@ Nov = nov
 Now = Nu
 Oct = okt
 On battery = På batteri
+
+This PC = Den här datorn
+PC = PC
+Show this PC's battery = Visa den här datorns batteri
+AC power = Nätström
 On battery, at {rate} (average). = På batteri, med {rate} (genomsnitt).
 On power and fully charged. = Ansluten till ström och fulladdad.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Bara uppmätta perioder räknas: tid då BatteryHub inte körde, datorn var avstängd eller enheten frånkopplad utelämnas, och inget fylls i mellan mätningar. Sessioner kortare än 30 minuter på batteri eller 5 minuter på ström, eller laddningar under 5%, används inte för genomsnitt.

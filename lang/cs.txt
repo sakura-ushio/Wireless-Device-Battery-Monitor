@@ -108,6 +108,11 @@ Nov = lis
 Now = Teď
 Oct = říj
 On battery = Na baterii
+
+This PC = Tento počítač
+PC = PC
+Show this PC's battery = Zobrazit baterii tohoto počítače
+AC power = Napájení ze sítě
 On battery, at {rate} (average). = Na baterii, při {rate} (průměr).
 On power and fully charged. = Napájeno a plně nabito.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Počítají se jen změřené úseky: čas, kdy BatteryHub neběžel, počítač byl vypnutý nebo zařízení odpojené, se vynechává a mezi měřeními se nic nedoplňuje. Relace kratší než 30 minut na baterii nebo 5 minut na napájení, nebo nabíjení pod 5%, se do průměrů nepočítají.

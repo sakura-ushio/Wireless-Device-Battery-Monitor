@@ -108,6 +108,11 @@ Nov = Kas
 Now = Şimdi
 Oct = Eki
 On battery = Pilde
+
+This PC = Bu bilgisayar
+PC = PC
+Show this PC's battery = Bu bilgisayarın pilini göster
+AC power = AC gücü
 On battery, at {rate} (average). = Pilde, {rate} hızında (ortalama).
 On power and fully charged. = Güçte ve tamamen dolu.
 Only measured stretches count: time when BatteryHub was not running, the PC was off or the device was disconnected is left out, and nothing is filled in between readings. Sessions shorter than 30 minutes on battery or 5 minutes on power, or charges under 5%, are not used for averages. = Yalnızca ölçülen aralıklar sayılır: BatteryHub'ın çalışmadığı, bilgisayarın kapalı olduğu veya cihazın bağlı olmadığı süre çıkarılır ve ölçümler arasına hiçbir şey eklenmez. Pilde 30 dakikadan veya güçte 5 dakikadan kısa oturumlar ya da %5'ten az şarjlar ortalamalarda kullanılmaz.
